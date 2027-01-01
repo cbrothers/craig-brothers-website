@@ -1410,7 +1410,7 @@ h1, h2, h3, .brand, .important-card-title { font-weight: 400; }
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 3fr 3fr 1.15fr;
   gap: 0.85rem;
   align-items: stretch;
 }
@@ -1430,6 +1430,18 @@ h1, h2, h3, .brand, .important-card-title { font-weight: 400; }
   border: 1px solid rgba(240, 160, 75, 0.45);
   background: linear-gradient(180deg, rgba(240, 160, 75, 0.09), rgba(111, 143, 184, 0.06));
   box-shadow: inset 0 0 0 1px rgba(240, 160, 75, 0.12);
+}
+
+.scrubber-era-group.is-open-to-work {
+  border: 1px dashed rgba(157, 184, 138, 0.58);
+  background: linear-gradient(180deg, rgba(157, 184, 138, 0.11), rgba(240, 160, 75, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(157, 184, 138, 0.12);
+}
+
+.scrubber-era-group.is-open-to-work .scrubber-group-label {
+  color: #b8d3a6;
+  font-weight: 500;
+  justify-content: center;
 }
 
 .scrubber-group-label {
@@ -1466,6 +1478,10 @@ h1, h2, h3, .brand, .important-card-title { font-weight: 400; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.55rem;
   position: relative;
+}
+
+.scrubber-group-nodes.is-single-node {
+  grid-template-columns: 1fr;
 }
 
 .scrubber-group-nodes.is-linked-nodes::before {
@@ -1571,6 +1587,19 @@ h1, h2, h3, .brand, .important-card-title { font-weight: 400; }
 
 .scrubber-logo-box.is-cover img {
   object-fit: cover;
+}
+
+.scrubber-logo-box.is-mystery {
+  background: linear-gradient(145deg, #1f2a20, #151311);
+  border: 1.5px dashed rgba(157, 184, 138, 0.72);
+  box-shadow: 0 0 0 2px rgba(157, 184, 138, 0.16), 0 3px 10px rgba(0, 0, 0, 0.38);
+}
+
+.scrubber-qmark {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.55rem;
+  line-height: 1;
+  color: var(--accent-3);
 }
 
 .scrubber-company {
@@ -1714,6 +1743,13 @@ h1, h2, h3, .brand, .important-card-title { font-weight: 400; }
   font-weight: 600;
 }
 
+.roadmap-phase-tag.is-open {
+  color: #14110f;
+  background: var(--accent-3);
+  border-color: var(--accent-3);
+  font-weight: 600;
+}
+
 .roadmap-identity {
   display: flex;
   align-items: center;
@@ -1757,6 +1793,60 @@ h1, h2, h3, .brand, .important-card-title { font-weight: 400; }
 .roadmap-badge-current {
   border: 2px solid var(--accent);
   box-shadow: 0 0 0 2px rgba(240, 160, 75, 0.25), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.roadmap-badge-mystery {
+  background: linear-gradient(145deg, #1f2a20, #151311);
+  border: 2px dashed rgba(157, 184, 138, 0.78);
+  box-shadow: 0 0 0 2px rgba(157, 184, 138, 0.2), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.roadmap-qmark {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 2.15rem;
+  line-height: 1;
+  color: var(--accent-3);
+}
+
+.roadmap-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.roadmap-cta-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  background: var(--accent-3);
+  color: #14110f;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.roadmap-cta-link:hover {
+  background: #b8d3a6;
+  transform: translateY(-1px);
+}
+
+.roadmap-cta-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.roadmap-cta-note {
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 .roadmap-title-block {
