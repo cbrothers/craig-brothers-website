@@ -26,6 +26,7 @@ import {
   parseCookies,
   unbanIp,
 } from './honeypot/src/index.js';
+import { onRequestPost as handleOpportunityPost } from './api/opportunity.js';
 
 export const OVERRIDE_COOKIE_NAME = '__cb_studio_override';
 export const OVERRIDE_TOKEN_PREFIX = 'cb_ovr';
@@ -164,6 +165,7 @@ const SECTION_SEO_ROUTES = new Map([
 ]);
 
 const CRAIG_ALLOW_PATHS = new Set([
+  '/api/opportunity',
   '/pgp-key.txt',
   '/.well-known/security.txt',
   '/security.txt',
@@ -263,7 +265,7 @@ function applySecurityHeaders(response, hostname, extraHeaders = {}) {
   headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   headers.set(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://cdn1.suno.ai https://cdn2.suno.ai https://*.suno.ai https://*.suno.com; frame-src https://td.doubleclick.net https://www.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://cdn1.suno.ai https://cdn2.suno.ai https://*.suno.ai https://*.suno.com; frame-src https://challenges.cloudflare.com https://td.doubleclick.net https://www.googletagmanager.com; connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
   );
 
   // Prevent search engine indexing on staging or preview URLs
@@ -393,6 +395,27 @@ async function handleRequest(request, env = {}, _ctx = {}) {
   if (redirectTarget) {
     const dest = new URL(redirectTarget, url.origin);
     return Response.redirect(dest.toString(), 301);
+  }
+
+  // Protected Career / Opportunity contact form endpoint
+  if (lowerPath === '/api/opportunity') {
+    if (request.method === 'POST') {
+      const apiResp = await handleOpportunityPost({ request, env });
+      return applySecurityHeaders(apiResp, hostname, { ...extraHeaders, 'Cache-Control': 'no-store' });
+    }
+    return applySecurityHeaders(
+      new Response(JSON.stringify({ ok: false, error: 'Method Not Allowed' }), {
+        status: 405,
+        statusText: 'Method Not Allowed',
+        headers: {
+          Allow: 'POST',
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      }),
+      hostname,
+      extraHeaders
+    );
   }
 
   // Serve /favicon.png when legacy clients or crawlers request /favicon.ico

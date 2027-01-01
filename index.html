@@ -823,7 +823,7 @@
                     <li>Open to Senior or Principal Systems Engineering, Infrastructure Architecture, or hands-on technical leadership opportunities (Remote US or local to the Capital District, Berkshires, or Southern VT).</li>
                   </ul>
                   <div class="roadmap-cta-row">
-                    <a class="roadmap-cta-link" href="mailto:craig@craigbrothers.com?subject=Next%20Adventure%20-%20Systems%20Engineering%20Opportunity">Email Craig (craig@craigbrothers.com)</a>
+                    <button type="button" class="roadmap-cta-link" id="openOpportunityBtn">Contact me for Opportunities</button>
                     <span class="roadmap-cta-note">All 20 / 20 skills unlocked in the matrix &rarr;</span>
                   </div>
                 </li>
@@ -2383,6 +2383,58 @@
     </div>
   </dialog>
 
+  <!-- Security-Backed Opportunities Contact Dialog -->
+  <dialog id="opportunityDialog" class="opportunity-dialog" closedby="any" aria-labelledby="opportunityDialogTitle">
+    <div class="opportunity-header">
+      <div>
+        <span class="feature-tag">SECURE INQUIRY // CLOUDFLARE TURNSTILE</span>
+        <h3 id="opportunityDialogTitle">Contact Craig for Opportunities</h3>
+      </div>
+      <button type="button" class="opportunity-close" id="closeOpportunityBtn" aria-label="Close contact form">&times;</button>
+    </div>
+    <p class="opportunity-intro">Interested in a Systems Engineering, Infrastructure Architecture, or hands-on technical leadership conversation? Send a note below.</p>
+    <form id="opportunityForm" class="opportunity-form" novalidate>
+      <div class="opportunity-grid">
+        <div class="opportunity-field">
+          <label for="oppName">Name <span aria-hidden="true">*</span></label>
+          <input id="oppName" class="opportunity-input" name="name" type="text" required maxlength="120" autocomplete="name" placeholder="Your name">
+        </div>
+        <div class="opportunity-field">
+          <label for="oppEmail">Email <span aria-hidden="true">*</span></label>
+          <input id="oppEmail" class="opportunity-input" name="email" type="email" required maxlength="160" autocomplete="email" placeholder="you@company.com">
+        </div>
+      </div>
+      <div class="opportunity-grid">
+        <div class="opportunity-field">
+          <label for="oppCompany">Company / Organization</label>
+          <input id="oppCompany" class="opportunity-input" name="company" type="text" maxlength="140" autocomplete="organization" placeholder="Company or team">
+        </div>
+        <div class="opportunity-field">
+          <label for="oppType">Opportunity Type</label>
+          <select id="oppType" class="opportunity-input" name="opportunity_type">
+            <option value="Full-Time Systems Engineering / Architecture">Full-Time Systems Engineering / Architecture</option>
+            <option value="Technical Leadership / Director">Technical Leadership / Director</option>
+            <option value="Consulting / Advisory">Consulting / Advisory</option>
+            <option value="Warm Referral / Introduction">Warm Referral / Introduction</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="opportunity-field">
+        <label for="oppMessage">Message / Role Details <span aria-hidden="true">*</span></label>
+        <textarea id="oppMessage" class="opportunity-input" name="message" rows="4" required maxlength="4000" placeholder="Share a bit about the role, team, location/remote setup, or timeline..."></textarea>
+      </div>
+      <input class="opp-hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="opportunity-turnstile" id="opportunityTurnstile"></div>
+      <p class="opportunity-status" id="opportunityStatus" role="status" aria-live="polite" hidden></p>
+      <div class="opportunity-actions">
+        <button type="submit" class="roadmap-cta-link" id="opportunitySubmitBtn">Send Message</button>
+        <button type="button" class="spotlight-btn" id="cancelOpportunityBtn">Cancel</button>
+        <span class="opportunity-security-note">Protected by Cloudflare Turnstile and Edge Security.</span>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-copy">
@@ -2931,6 +2983,152 @@
       }
 
       selectEra(6);
+    }
+
+    // 4. Security-Backed Opportunities Contact Modal + Turnstile
+    const openOppBtn = document.getElementById('openOpportunityBtn');
+    const oppDialog = document.getElementById('opportunityDialog');
+    const closeOppBtn = document.getElementById('closeOpportunityBtn');
+    const cancelOppBtn = document.getElementById('cancelOpportunityBtn');
+    const oppForm = document.getElementById('opportunityForm');
+    const oppStatus = document.getElementById('opportunityStatus');
+    const oppSubmitBtn = document.getElementById('opportunitySubmitBtn');
+    const oppTurnstileEl = document.getElementById('opportunityTurnstile');
+    const TURNSTILE_SITEKEY = '0x4AAAAAAHMv3jw3JkfC-fUb';
+    let oppOpenedAt = 0;
+    let turnstileWidgetId = null;
+    let turnstileScriptLoaded = false;
+
+    function setOppStatus(msg, isError) {
+      if (!oppStatus) return;
+      oppStatus.textContent = msg;
+      oppStatus.classList.toggle('is-error', Boolean(isError));
+      oppStatus.classList.toggle('is-success', !isError);
+      oppStatus.hidden = !msg;
+    }
+
+    function ensureTurnstileWidget() {
+      if (!oppTurnstileEl || !TURNSTILE_SITEKEY) return;
+      const renderWidget = () => {
+        if (!window.turnstile || turnstileWidgetId !== null) return;
+        turnstileWidgetId = window.turnstile.render(oppTurnstileEl, {
+          sitekey: TURNSTILE_SITEKEY,
+          theme: 'dark',
+          action: 'opportunity'
+        });
+      };
+      if (window.turnstile) {
+        renderWidget();
+        return;
+      }
+      if (!turnstileScriptLoaded) {
+        turnstileScriptLoaded = true;
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true;
+        s.defer = true;
+        s.onload = renderWidget;
+        document.head.appendChild(s);
+      }
+    }
+
+    function openOpportunityDialog() {
+      if (!oppDialog) return;
+      oppOpenedAt = Date.now();
+      setOppStatus('', false);
+      if (typeof oppDialog.showModal === 'function') {
+        oppDialog.showModal();
+      } else {
+        oppDialog.setAttribute('open', '');
+      }
+      ensureTurnstileWidget();
+      const firstInput = document.getElementById('oppName');
+      if (firstInput) firstInput.focus();
+    }
+
+    function closeOpportunityDialog() {
+      if (!oppDialog) return;
+      if (typeof oppDialog.close === 'function') {
+        oppDialog.close();
+      } else {
+        oppDialog.removeAttribute('open');
+      }
+      if (openOppBtn) openOppBtn.focus();
+    }
+
+    if (openOppBtn && oppDialog) {
+      openOppBtn.addEventListener('click', openOpportunityDialog);
+      if (closeOppBtn) closeOppBtn.addEventListener('click', closeOpportunityDialog);
+      if (cancelOppBtn) cancelOppBtn.addEventListener('click', closeOpportunityDialog);
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        oppDialog.addEventListener('click', (e) => {
+          if (e.target === oppDialog) closeOpportunityDialog();
+        });
+      }
+    }
+
+    if (oppForm) {
+      oppForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setOppStatus('', false);
+        const formData = new FormData(oppForm);
+        const name = String(formData.get('name') || '').trim();
+        const email = String(formData.get('email') || '').trim();
+        const message = String(formData.get('message') || '').trim();
+        if (!name || !email || !message) {
+          setOppStatus('Please fill in your name, email, and message.', true);
+          return;
+        }
+        const turnstileResponse =
+          window.turnstile && turnstileWidgetId !== null
+            ? window.turnstile.getResponse(turnstileWidgetId)
+            : String(formData.get('cf-turnstile-response') || '');
+        if (!turnstileResponse) {
+          setOppStatus('Please complete the Cloudflare security check above before sending.', true);
+          return;
+        }
+        if (oppSubmitBtn) {
+          oppSubmitBtn.disabled = true;
+          oppSubmitBtn.textContent = 'Sending...';
+        }
+        try {
+          const payload = {
+            name,
+            email,
+            company: String(formData.get('company') || '').trim(),
+            opportunity_type: String(formData.get('opportunity_type') || '').trim(),
+            message,
+            botcheck: Boolean(formData.get('botcheck')),
+            _startedAt: oppOpenedAt || Date.now(),
+            'cf-turnstile-response': turnstileResponse
+          };
+          const res = await fetch('/api/opportunity', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || !body.ok) {
+            setOppStatus(body.error || 'Could not send message. Please try again.', true);
+            if (window.turnstile && turnstileWidgetId !== null) {
+              window.turnstile.reset(turnstileWidgetId);
+            }
+          } else {
+            oppForm.reset();
+            setOppStatus('Message sent! Thank you for reaching out. Craig will reply soon.', false);
+            if (window.turnstile && turnstileWidgetId !== null) {
+              window.turnstile.reset(turnstileWidgetId);
+            }
+          }
+        } catch {
+          setOppStatus('Network error while sending. Please try again.', true);
+        } finally {
+          if (oppSubmitBtn) {
+            oppSubmitBtn.disabled = false;
+            oppSubmitBtn.textContent = 'Send Message';
+          }
+        }
+      });
     }
   </script>
 </body>

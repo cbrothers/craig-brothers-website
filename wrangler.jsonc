@@ -3,6 +3,19 @@
   "main": "functions/_middleware.js",
   "compatibility_date": "2026-04-01",
   "keep_vars": true,
+  "vars": {
+    "MAIL_TO": "craig@craigbrothers.com",
+    "MAIL_FROM": "website@craigbrothers.com",
+    "TURNSTILE_HOSTNAMES": "www.craigbrothers.com,stage.craigbrothers.com"
+  },
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
   "preview_urls": true,
   "routes": [
     {

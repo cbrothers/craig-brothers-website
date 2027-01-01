@@ -34,6 +34,7 @@ describe('1. Required Project Files & Build Artifacts', () => {
     'wrangler.jsonc',
     'package.json',
     'functions/_middleware.js',
+    'functions/api/opportunity.js',
     'scripts/build.js',
     'scripts/verify-deploy.js',
   ];
@@ -60,6 +61,7 @@ describe('2. Content Integrity & Zero-Emdash Enforcement', () => {
     'sitemap.xml',
     'wrangler.jsonc',
     'functions/_middleware.js',
+    'functions/api/opportunity.js',
     'scripts/build.js',
     'scripts/verify-deploy.js',
   ];
@@ -202,6 +204,8 @@ describe('4. HTML Semantics, Accessibility & Native Lightbox Dialog', () => {
   });
 
   it('implements native <dialog closedby="any"> with mandatory closedBy feature detection fallback', () => {
+    assert.ok(indexHtml.includes('Contact me for Opportunities'), 'Missing Contact me for Opportunities CTA button');
+    assert.match(indexHtml, /<dialog\s+id="opportunityDialog"\s+class="opportunity-dialog"\s+closedby="any"\s+aria-labelledby="opportunityDialogTitle">/);
     assert.match(indexHtml, /<dialog\s+id="lightboxDialog"\s+closedby="any"\s+aria-labelledby="lightboxTitle">/);
     assert.ok(indexHtml.includes(".showModal()"), 'Must open lightbox via .showModal()');
     assert.ok(indexHtml.includes("!('closedBy' in HTMLDialogElement.prototype)"), 'Must include mandatory closedBy fallback check');
@@ -239,6 +243,9 @@ describe('5. Cloudflare Worker Edge Middleware, Redirects & GA4 Tag', () => {
     assert.ok(wranglerJsonc.includes('"www.craigbrothers.com"'), 'Production www route should be configured in wrangler.jsonc');
     assert.ok(wranglerJsonc.includes('"craigbrothers.com"'), 'Production apex route should be configured in wrangler.jsonc');
     assert.ok(wranglerJsonc.includes('8042e1b5ee4b42279489114046987cf6'));
+    assert.ok(wranglerJsonc.includes('"send_email"'), 'wrangler.jsonc missing send_email binding');
+    assert.ok(wranglerJsonc.includes('"binding": "AI"'), 'wrangler.jsonc missing AI binding');
+    assert.ok(middlewareJs.includes('/api/opportunity'), 'functions/_middleware.js missing /api/opportunity route');
     assert.ok(middlewareJs.includes('/__health'));
     assert.ok(middlewareJs.includes('__cb_studio_override'));
     assert.ok(headersFile.includes('Strict-Transport-Security'));
@@ -332,6 +339,93 @@ describe('6. Worker Middleware Functional Simulation', () => {
     });
     const followUpRes = await worker.fetch(followUpReq, mockEnv, mockCtx);
     assert.equal(followUpRes.status, 403);
+
+    // 6. Opportunity form endpoint: GET returns 405 Method Not Allowed
+    const oppGetRes = await worker.fetch(new Request('https://www.craigbrothers.com/api/opportunity'), mockEnv, mockCtx);
+    assert.equal(oppGetRes.status, 405);
+    assert.equal(oppGetRes.headers.get('Allow'), 'POST');
+
+    // 7. Opportunity form endpoint: botcheck honeypot returns silent 200 and bans IP without sending email
+    const sentEmails = [];
+    const oppEnv = {
+      ...mockEnv,
+      MAIL_TO: 'craig@craigbrothers.com',
+      MAIL_FROM: 'website@craigbrothers.com',
+      EMAIL: {
+        async send(payload) {
+          sentEmails.push(payload);
+        },
+      },
+    };
+    const botRes = await worker.fetch(
+      new Request('https://www.craigbrothers.com/api/opportunity', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.88',
+        },
+        body: JSON.stringify({
+          name: 'Bot',
+          email: 'bot@spam.example',
+          message: 'Buy backlinks now',
+          botcheck: true,
+        }),
+      }),
+      oppEnv,
+      mockCtx
+    );
+    assert.equal(botRes.status, 200);
+    assert.equal(sentEmails.length, 0);
+    assert.equal(bans.has('ban:198.51.100.88'), true);
+
+    // 8. Opportunity form endpoint: SEO/marketing solicitation pitch is trapped & banned silently
+    const spamRes = await worker.fetch(
+      new Request('https://www.craigbrothers.com/api/opportunity', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.89',
+        },
+        body: JSON.stringify({
+          name: 'Alex Marketing',
+          email: 'alex@rankagency.io',
+          company: 'Rank Agency',
+          opportunity_type: 'Other',
+          message: 'We specialize in SEO and link building to boost your Google traffic and lead generation. Book a quick demo or reply with stop to opt out.',
+          _startedAt: Date.now() - 10000,
+        }),
+      }),
+      oppEnv,
+      mockCtx
+    );
+    assert.equal(spamRes.status, 200);
+    assert.equal(sentEmails.length, 0);
+    assert.equal(bans.has('ban:198.51.100.89'), true);
+
+    // 9. Opportunity form endpoint: genuine recruiter message delivers email via env.EMAIL.send
+    const legitRes = await worker.fetch(
+      new Request('https://www.craigbrothers.com/api/opportunity', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '198.51.100.90',
+        },
+        body: JSON.stringify({
+          name: 'Jane Recruiter',
+          email: 'jane@techcorp.com',
+          company: 'TechCorp',
+          opportunity_type: 'Full-Time Systems Engineering / Architecture',
+          message: 'Hi Craig, we are hiring a Remote Senior Systems Engineer for our Linux and VMware cloud infrastructure team.',
+          _startedAt: Date.now() - 12000,
+        }),
+      }),
+      oppEnv,
+      mockCtx
+    );
+    assert.equal(legitRes.status, 200);
+    assert.equal(sentEmails.length, 1);
+    assert.equal(sentEmails[0].to[0].email, 'craig@craigbrothers.com');
+    assert.equal(sentEmails[0].replyTo.email, 'jane@techcorp.com');
   });
 });
 
